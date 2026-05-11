@@ -1,0 +1,43 @@
+name: SonarQube
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  build:
+    name: Build and analyze
+    runs-on: macos-latest
+    env:
+      BUILD_WRAPPER_OUT_DIR: word-frequency/build_wrapper_output_directory
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          fetch-depth: 0
+
+      - name: Install build dependencies
+        run: brew install libomp open-mpi
+
+      - name: Install Build Wrapper
+        uses: SonarSource/sonarqube-scan-action/install-build-wrapper@fd88b7d7ccbaefd23d8f36f73b59db7a3d246602 # v6.0.0
+
+      - name: Run Build Wrapper
+        run: |
+          if [ "$(uname -m)" = "arm64" ]; then
+            BUILD_WRAPPER=build-wrapper-macosx-aarch64
+          else
+            BUILD_WRAPPER=build-wrapper-macosx-x86
+          fi
+
+          "$BUILD_WRAPPER" --out-dir "${{ env.BUILD_WRAPPER_OUT_DIR }}" make -C word-frequency clean all
+
+      - name: SonarQube Scan
+        uses: SonarSource/sonarqube-scan-action@fd88b7d7ccbaefd23d8f36f73b59db7a3d246602 # v6.0.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          args: >
+            --define sonar.cfamily.compile-commands=${{ env.BUILD_WRAPPER_OUT_DIR }}/compile_commands.json

@@ -1,0 +1,3 @@
+Hello MPI! Hello world.
+World of MPI.
+OpenMP and MPI count words, words, words.

@@ -1,0 +1,8 @@
+and 1
+count 1
+hello 2
+mpi 3
+of 1
+openmp 1
+words 3
+world 2
